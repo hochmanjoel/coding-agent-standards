@@ -1,7 +1,3 @@
-<!-- agent-docs:begin { "file": "DECISIONS.md", "version": "1.0.0", "kind": "seed-once" } -->
-<!-- Seeded by agent-docs-sync. This file is never overwritten once it exists. -->
-<!-- agent-docs:end -->
-
 # DECISIONS.md
 
 Append-only log of architectural and non-trivial design decisions. Newest entries at the top.

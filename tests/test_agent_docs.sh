@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Regression tests for agent-docs. Needs only bash and git.
+# Tests for agent-docs. Needs only bash and standard Unix tools.
 #
 # Usage: bash tests/test_agent_docs.sh
-# Set AGENT_DOCS_BIN to test a different copy of the script.
 
 set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="${AGENT_DOCS_BIN:-$REPO_DIR/agent-docs}"
-REAL_GIT="$(command -v git)"
+BIN="$REPO_DIR/agent-docs"
 TMP_ROOT="$(mktemp -d)"
 trap 'rm -rf "$TMP_ROOT"' EXIT
 
@@ -16,94 +14,54 @@ failures=0
 
 fail() { echo "    $*"; return 1; }
 
-template_version() { sed -nE '1s/.*"version": "([^"]*)".*/\1/p' "$1"; }
-
-set_template_version() {
-  local file="$1" version="$2"
-  sed -E "1s/\"version\": \"[^\"]*\"/\"version\": \"$version\"/" "$file" > "$file.new"
-  mv "$file.new" "$file"
-}
-
-# Isolated HOME, an upstream repo, a clone of it as the source, and three
-# registered projects whose paths contain spaces.
+# An empty project whose path contains a space, with HOME isolated.
 setup() {
-  local name="$1"
-  WORK="$TMP_ROOT/$name"
-  export HOME="$WORK/home"
-  export AGENT_DOCS_SOURCE="$WORK/source"
-  export GIT_CONFIG_NOSYSTEM=1
-  mkdir -p "$HOME" "$WORK/upstream"
-  git config --global user.name Test
-  git config --global user.email test@example.com
-  git config --global commit.gpgsign false
+  PROJECT="$TMP_ROOT/$1/my project"
+  export HOME="$TMP_ROOT/$1/home"
+  export AGENT_DOCS_SOURCE="$REPO_DIR"
+  mkdir -p "$HOME" "$PROJECT"
+  cd "$PROJECT" || return 1
+}
 
-  cp -R "$REPO_DIR/templates" "$REPO_DIR/CHANGES.md" "$WORK/upstream/"
-  set_template_version "$WORK/upstream/templates/AGENTS.md" 1.0.0
-  git -C "$WORK/upstream" init --quiet
-  git -C "$WORK/upstream" add .
-  git -C "$WORK/upstream" commit --quiet -m "Initial"
-  git clone --quiet "$WORK/upstream" "$AGENT_DOCS_SOURCE"
-
-  local project
-  for project in one two three; do
-    mkdir -p "$WORK/project $project"
-    (cd "$WORK/project $project" && bash "$BIN" init --no-pull >/dev/null)
+test_init_creates_every_doc_and_links_claude_md() {
+  bash "$BIN" init > out.txt 2>&1 || fail "init failed: $(cat out.txt)" || return 1
+  local template
+  for template in "$REPO_DIR"/templates/*.md; do
+    cmp -s "$template" "$(basename "$template")" \
+      || fail "$(basename "$template") doesn't match its template" || return 1
   done
+  [[ "$(readlink CLAUDE.md)" == AGENTS.md ]] || fail "CLAUDE.md isn't a link to AGENTS.md"
 }
 
-publish_upgrade() {
-  set_template_version "$WORK/upstream/templates/AGENTS.md" 9.0.0
-  git -C "$WORK/upstream" commit --quiet -am "Upgrade"
+test_init_never_changes_existing_files() {
+  echo "my rules" > AGENTS.md
+  echo "my claude rules" > CLAUDE.md
+  bash "$BIN" init > out.txt 2>&1 || fail "init failed: $(cat out.txt)" || return 1
+  [[ "$(cat AGENTS.md)" == "my rules" ]] || fail "AGENTS.md was changed" || return 1
+  [[ ! -L CLAUDE.md && "$(cat CLAUDE.md)" == "my claude rules" ]] \
+    || fail "CLAUDE.md was changed" || return 1
+  [[ -f DEVELOPMENT.md ]] || fail "missing docs were not created"
 }
 
-project_version() { template_version "$WORK/project $1/AGENTS.md"; }
-
-test_status_pulls_new_templates_when_timeout_is_not_installed() {
-  publish_upgrade
-  # A PATH holding only what the script needs, so `timeout` is absent on every OS.
-  local tool
-  mkdir "$WORK/bin"
-  for tool in awk basename bash cat git grep sed sleep; do
-    ln -s "$(command -v "$tool")" "$WORK/bin/$tool"
-  done
-  (cd "$WORK/project one" && PATH="$WORK/bin" bash "$BIN" status) > "$WORK/out" 2>&1 \
-    || fail "status failed: $(cat "$WORK/out")" || return 1
-  [[ "$(template_version "$AGENT_DOCS_SOURCE/templates/AGENTS.md")" == 9.0.0 ]] \
-    || fail "source was not updated: $(head -1 "$WORK/out")"
+test_init_does_not_write_through_a_dangling_symlink() {
+  ln -s "$HOME/elsewhere.md" TODO.md
+  bash "$BIN" init > out.txt 2>&1 || fail "init failed: $(cat out.txt)" || return 1
+  [[ ! -e "$HOME/elsewhere.md" ]] || fail "init wrote outside the project"
 }
 
-test_status_continues_when_fetch_hangs() {
-  mkdir "$WORK/bin"
-  cat > "$WORK/bin/git" <<EOF
-#!/usr/bin/env bash
-[[ "\$*" == *" fetch "* ]] && exec sleep 30
-exec "$REAL_GIT" "\$@"
-EOF
-  chmod +x "$WORK/bin/git"
-  local start=$SECONDS
-  (cd "$WORK/project one" && PATH="$WORK/bin:$PATH" bash "$BIN" status) > "$WORK/out" 2>&1 \
-    || fail "status failed: $(cat "$WORK/out")" || return 1
-  (( SECONDS - start < 20 )) || fail "fetch was not timed out" || return 1
-  grep -q "continuing with local copy" "$WORK/out" || fail "no offline notice"
+test_second_init_changes_nothing() {
+  bash "$BIN" init >/dev/null 2>&1
+  echo "project notes" >> DEVELOPMENT.md
+  bash "$BIN" init > out.txt 2>&1 || fail "second init failed: $(cat out.txt)" || return 1
+  [[ "$(tail -1 DEVELOPMENT.md)" == "project notes" ]] || fail "DEVELOPMENT.md was changed"
 }
 
-test_no_pull_leaves_source_untouched() {
-  publish_upgrade
-  (cd "$WORK/project one" && bash "$BIN" status --no-pull) >/dev/null 2>&1
-  [[ "$(template_version "$AGENT_DOCS_SOURCE/templates/AGENTS.md")" == 1.0.0 ]] \
-    || fail "source was updated despite --no-pull"
-}
-
-test_sync_all_applies_each_answer_to_its_own_project() {
-  set_template_version "$AGENT_DOCS_SOURCE/templates/AGENTS.md" 9.0.0
-  printf 'y\nn\ny\n' | bash "$BIN" sync-all --no-pull > "$WORK/out" 2>&1
-  local got
-  got="$(project_version one) $(project_version two) $(project_version three)"
-  [[ "$got" == "9.0.0 1.0.0 9.0.0" ]] || fail "expected yes/no/yes, got versions: $got"
-}
-
-test_status_all_exits_zero_on_success() {
-  bash "$BIN" status-all --no-pull > "$WORK/out" 2>&1 || fail "exit code $?"
+test_removed_commands_fail_with_an_explanation() {
+  if bash "$BIN" sync-all > out.txt 2>&1; then
+    fail "sync-all succeeded"
+    return 1
+  fi
+  grep -q "removed in 2.0.0" out.txt || fail "no explanation: $(cat out.txt)"
 }
 
 for test_name in $(compgen -A function test_); do

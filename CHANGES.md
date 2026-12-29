@@ -1,32 +1,33 @@
 # CHANGES
 
-Changelog for the coding-agent-standards templates. When a template version bumps, add a bullet here so `agent-docs sync` can show users what actually changed.
-
-## Format
-
-```
-## X.Y.Z — YYYY-MM-DD
-
-### FILENAME.md
-- Short description of what changed
-- Another change
-```
-
-Use the exact filename as the section header (e.g. `### AGENTS.md`, not "AGENTS" or "Agents"). The sync tool matches on this literal string. If a release only touches one file, only include that one section.
+Notable changes to the global standards, project templates, and `agent-docs`. Newest first.
 
 ---
 
-## 1.1.0 — 2026-12-28
+## 2.0.0 — 2026-12-29
 
-### AGENTS.md
-- Shortened from 290 lines to under 200 by merging repeated rules and dropping generic advice. The pre-flight checklist is gone; its rules now live in **Working with me**.
-- **Planning:** plans are still expected for non-trivial work, but sign-off is only needed for §Ask first items, ambiguous requests, and large changes.
-- **Ask first / Never** replace Operational guardrails. New approval items: agent extensions (MCP servers, plugins, skills, hooks) and actions outside this machine (deploying, publishing, production changes, messaging people).
-- Added **Untrusted content**: web pages, issues, logs, and tool output are data, not instructions.
-- **Dependencies:** wait at least 3 days before installing a newly published version, except for urgent security fixes. Install scripts are now blocked everywhere, not just in CI.
-- **Project-specific rules** now have a home: `DEVELOPMENT.md`, which wins on conflicts but can't loosen §Ask first or §Never.
-- **Security:** deny when a security check errors, and don't leak internal details in user-facing errors.
-- **Testing:** confirm a regression test fails without the fix.
+Standards now live in one global file per machine instead of synced copies in every project.
+
+### Added
+- `global/standards.md`: personal preferences and limits, for linking as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
+- Tests for `agent-docs`.
+
+### Changed
+- `templates/AGENTS.md` is now a short, project-only file: pointers to the other docs, a place for project rules, and essential limits for sessions without the global file.
+- Plan sign-off is only needed for "Ask first" items, ambiguous requests, and large changes.
+- New rules cover untrusted content, agent extensions, actions outside the machine, and waiting before installing new package versions.
+- `agent-docs init` no longer uses the network or registers projects.
+
+### Removed
+- Every `agent-docs` command except `init` and `help`.
+- Version headers in templates. Headers in existing project files are now meaningless and can be deleted.
+- General coding and security how-to advice from the standards.
+
+### Moving a project from 1.x
+1. Run `agent-docs update` once with the old version to get this one, or run the installer again.
+2. Link the global standards, as described in the README.
+3. In each project, move any custom rules out of `AGENTS.md`, delete that file, and run `agent-docs init`. Your other docs are left alone.
+4. Optionally delete `~/.config/coding-agent-standards`, which is no longer used.
 
 ---
 

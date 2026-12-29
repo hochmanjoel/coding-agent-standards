@@ -36,6 +36,24 @@ Append-only log of architectural and non-trivial design decisions. Newest entrie
 
 <!-- New entries go here, newest first -->
 
+## 2026-12-29 — Replace synced copies with one global file
+
+**Context:** 1.x copied a 290-line `AGENTS.md` into every project and used `agent-docs sync` to keep the copies current. All three registered projects had identical copies, so copying added no project-specific value. Auto-update had also never worked on stock macOS, where it failed looking like a network problem.
+
+**Decision:** Keep personal standards in `global/standards.md`, linked once per machine. Give each project a short `AGENTS.md` of its own, created once by `agent-docs init` and never synced. Remove every other command.
+
+**Considered and rejected:**
+- **Fix and keep syncing.** The bugs were fixed and tested first (commit a89358c), but the tool still maintained copies that didn't need to exist.
+- **Sync automatically on a schedule or hook.** More machinery for the same copies, plus unreviewed changes appearing in project repos.
+- **Global file only, with nothing in projects.** Cloud agents and collaborators can't see global files, so projects still need their own context and a few essential limits.
+- **No standards at all.** Agents don't need general coding advice, but they can't infer approval rules, preferences, or project history.
+
+**Consequences:** A standards change is one edit per machine, with no project commits. The essential limits exist in both the global file and the project template, and existing projects won't pick up later template changes. Supersedes the 2026-04-21 entries on a single-file `AGENTS.md` and per-document semver, and the 2026-04-24 research conclusions on auto-update.
+
+**Revisit if:** most work moves to cloud agents or shared repos, where the global file doesn't load.
+
+---
+
 ## 2026-04-21 — Keep AGENTS.md as a single file rather than splitting by topic
 
 **Context:** AGENTS.md 1.0.0 is ~290 lines. Considered whether to split it into a short charter plus topic files (Security, Dependencies, Tooling, Accessibility) to reduce instruction-dilution on every session load.

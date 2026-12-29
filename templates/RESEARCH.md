@@ -1,7 +1,3 @@
-<!-- agent-docs:begin { "file": "RESEARCH.md", "version": "1.0.0", "kind": "seed-once" } -->
-<!-- Seeded by agent-docs-sync. This file is never overwritten once it exists. -->
-<!-- agent-docs:end -->
-
 # RESEARCH.md
 
 Exploration log. Things tried, whether they worked, and what we learned. This is the "don't make me read the same stale Stack Overflow answer twice" file.
