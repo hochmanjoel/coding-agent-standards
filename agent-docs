@@ -79,6 +79,25 @@ strip_header() {
   ' "$file"
 }
 
+# Run a command, killing it after <seconds>. Stock macOS has no `timeout` binary.
+# Usage: run_with_timeout <seconds> <command> [args...]
+run_with_timeout() {
+  local ticks=$(( $1 * 10 )) pid
+  shift
+  "$@" &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    if (( ticks <= 0 )); then
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      return 124
+    fi
+    ticks=$((ticks - 1))
+    sleep 0.1
+  done
+  wait "$pid"
+}
+
 # ---------- source repo freshness ----------
 
 # Checks whether the source repo has upstream changes we don't have locally.
@@ -88,7 +107,7 @@ source_freshness_check() {
   [[ -d "$SOURCE_DIR/.git" ]] || return 2
 
   # Fetch quietly; timeout after 5s so offline use isn't painful.
-  if ! timeout 5 git -C "$SOURCE_DIR" fetch --quiet 2>/dev/null; then
+  if ! GIT_TERMINAL_PROMPT=0 run_with_timeout 5 git -C "$SOURCE_DIR" fetch --quiet 2>/dev/null; then
     echo "$(color_dim "(couldn't fetch source repo updates — continuing with local copy)")" >&2
     return 2
   fi
@@ -127,7 +146,8 @@ ensure_source_current() {
     0) return 0 ;;
     1)
       echo "$(color_dim "source repo behind upstream — pulling...")" >&2
-      git -C "$SOURCE_DIR" pull --quiet --ff-only
+      # Already fetched above; merging avoids a second network call with no timeout.
+      git -C "$SOURCE_DIR" merge --quiet --ff-only '@{upstream}'
       ;;
     2) : ;;  # offline or not a git repo — proceed silently
   esac
@@ -411,7 +431,9 @@ cmd_status_all() {
     )
   done < "$PROJECTS_FILE"
 
-  [[ "$any" == "0" ]] && echo "(projects file exists but has no valid entries)"
+  if [[ "$any" == "0" ]]; then
+    echo "(projects file exists but has no valid entries)"
+  fi
 }
 
 # Compact one-line status per project for status-all.
@@ -450,7 +472,8 @@ cmd_sync_all() {
   ensure_source_current
   [[ -f "$PROJECTS_FILE" ]] || { echo "(no projects registered)"; return 0; }
 
-  while IFS= read -r proj; do
+  # Read the list on fd 3 so stdin stays free for the overwrite prompts.
+  while IFS= read -r proj <&3; do
     [[ -z "$proj" ]] && continue
     if [[ ! -d "$proj" ]]; then
       echo "$(color_red 'skip') $proj  $(color_dim "(directory no longer exists — consider removing from $PROJECTS_FILE)")"
@@ -462,7 +485,7 @@ cmd_sync_all() {
       PROJECT_DIR="$proj"
       SKIP_PULL=1 cmd_sync
     )
-  done < "$PROJECTS_FILE"
+  done 3< "$PROJECTS_FILE"
 }
 
 # ---------- misc commands ----------

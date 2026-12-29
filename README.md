@@ -95,6 +95,16 @@ Each template has a JSON header that the tool reads; don't edit or delete it.
 
 ---
 
+## Testing the CLI
+
+```sh
+bash tests/test_agent_docs.sh
+```
+
+The tests use only bash and git, and run against temporary directories, not your real projects.
+
+---
+
 ## Releasing a new version of a template
 
 1. Edit the template file under `templates/`.
@@ -109,7 +119,7 @@ Each template has a JSON header that the tool reads; don't edit or delete it.
 
 - **Source location:** defaults to `~/.local/share/coding-agent-standards`. Override with `AGENT_DOCS_SOURCE=/path/to/repo`.
 - **Registered projects:** stored in `~/.config/coding-agent-standards/projects`, one path per line. Edit freely.
-- **Auto-fetch behavior:** the tool runs `git fetch` with a 5-second timeout before any status/sync. If you're offline, it continues silently. To skip entirely: `--no-fetch`.
+- **Auto-fetch behavior:** the tool runs `git fetch` with a 5-second timeout before any status/sync. If you're offline, it continues silently. To skip entirely: `--no-pull`.
 
 ---
 
