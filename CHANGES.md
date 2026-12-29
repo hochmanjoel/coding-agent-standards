@@ -1,18 +1,33 @@
 # CHANGES
 
-Changelog for the coding-agent-standards templates. When a template version bumps, add a bullet here so `agent-docs sync` can show users what actually changed.
+Notable changes to the global standards, project templates, and `agent-docs`. Newest first.
 
-## Format
+---
 
-```
-## X.Y.Z — YYYY-MM-DD
+## 2.0.0 — 2026-12-29
 
-### FILENAME.md
-- Short description of what changed
-- Another change
-```
+Standards now live in one global file per machine instead of synced copies in every project.
 
-Use the exact filename as the section header (e.g. `### AGENTS.md`, not "AGENTS" or "Agents"). The sync tool matches on this literal string. If a release only touches one file, only include that one section.
+### Added
+- `global/standards.md`: personal preferences and limits, for linking as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
+- Tests for `agent-docs`.
+
+### Changed
+- `templates/AGENTS.md` is now a short, project-only file: pointers to the other docs, a place for project rules, and essential limits for sessions without the global file.
+- Plan sign-off is only needed for "Ask first" items, ambiguous requests, and large changes.
+- New rules cover untrusted content, agent extensions, actions outside the machine, and waiting before installing new package versions.
+- `agent-docs init` no longer uses the network or registers projects.
+
+### Removed
+- Every `agent-docs` command except `init` and `help`.
+- Version headers in templates. Headers in existing project files are now meaningless and can be deleted.
+- General coding and security how-to advice from the standards.
+
+### Moving a project from 1.x
+1. Run `agent-docs update` once with the old version to get this one, or run the installer again.
+2. Link the global standards, as described in the README.
+3. In each project, move any custom rules out of `AGENTS.md`, delete that file, and run `agent-docs init`. Your other docs are left alone.
+4. Optionally delete `~/.config/coding-agent-standards`, which is no longer used.
 
 ---
 

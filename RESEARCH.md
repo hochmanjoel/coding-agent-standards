@@ -36,6 +36,27 @@ Exploration log. Things tried, whether they worked, and what we learned. This is
 
 <!-- New entries go here, newest first -->
 
+## 2026-12-28 — What should change in AGENTS.md after 1.0.0?
+
+**Question:** Eight months on, which parts of `AGENTS.md` are stale, missing, or not earning their length?
+
+**What I tried:** Compared 1.0.0 with current agent docs, package-manager behavior, and OWASP lists. This was a targeted check, not a repeat of the April synthesis.
+
+**Conclusion:**
+- **Length:** Claude Code's docs recommend under 200 lines, saying longer files reduce adherence. Gloaguen et al. found that context files raised inference cost by over 20% without generally improving task success, but that agents follow them and they are useful for non-standard practices. So 2.0.0 keeps preferences and cuts generic advice. Whether the shorter files work better in these projects is untested.
+- **Supply chain:** npm 12 (July 2026) blocks dependency install scripts by default, and npm, pnpm, and uv all support a minimum release age. The 3-day wait is a judgment call, not a sourced threshold.
+- **Security lists:** the April entry cites OWASP Top 10:2021. The 2025 edition adds Software Supply Chain Failures and Mishandling of Exceptional Conditions. OWASP also published a Top 10 for Agentic Applications in December 2025.
+- **`CLAUDE.md` symlink:** still needed. Claude Code reads `AGENTS.md` directly from v2.1.277, but not in every session.
+
+**Sources:**
+- https://code.claude.com/docs/en/memory
+- https://arxiv.org/abs/2602.11988
+- https://github.blog/changelog/2026-06-09-upcoming-breaking-changes-for-npm-v12/
+- https://www.theregister.com/2025/11/11/new_owasp_top_ten_broken/
+- https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/
+
+**Related:** [`CHANGES.md`](CHANGES.md) 2.0.0; `DECISIONS.md` entry on replacing synced copies.
+
 ## 2026-04-24 — Why pull the whole repo instead of just templates?
 
 **Question:** Projects only consume the template files. Why does `agent-docs update` (and the auto-pull inside `sync`) fetch the entire repo rather than just `templates/`?

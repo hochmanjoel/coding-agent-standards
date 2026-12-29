@@ -1,7 +1,3 @@
-<!-- agent-docs:begin { "file": "DEVELOPMENT.md", "version": "1.0.0", "kind": "per-project" } -->
-<!-- Seeded by agent-docs-sync. Fill in for this specific project; the sync tool will never overwrite this file once populated. -->
-<!-- agent-docs:end -->
-
 # DEVELOPMENT.md
 
 How to work with this specific project. Keep this short and accurate — if a command here doesn't work, it's worse than no command at all.
